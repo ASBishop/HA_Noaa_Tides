@@ -27,6 +27,7 @@ from ..const import (
     ATTR_NEXT_TIDE_TYPE,
     ATTR_TIDE_FACTOR,
     ATTR_TIDE_PERCENTAGE,
+    ATTR_CURRENT_TIDE_LEVEL,
     UNIT_IMPERIAL,
     UNIT_METRIC,
 )
@@ -218,6 +219,13 @@ class NoaaApiClient(BaseApiClient):
             if next_tide["type"] == "H":
                 tide_percentage += 50
 
+            # Calculate the current tide level
+            low_tide_level = min(last_tide["level"], next_tide["level"])
+            high_tide_level = max(last_tide["level"], next_tide["level"])
+            current_tide_level = low_tide_level + (
+                (high_tide_level - low_tide_level) * (tide_factor / 100)
+            )
+
             # Format the tide state to show next tide and time
             next_tide_type = "High" if next_tide["type"] == "H" else "Low"
             next_tide_time = next_tide["time"].strftime(TIDE_TIME_FORMAT)
@@ -246,6 +254,7 @@ class NoaaApiClient(BaseApiClient):
                         ATTR_LAST_TIDE_LEVEL: last_tide["level"],
                         ATTR_TIDE_FACTOR: round(tide_factor, DECIMAL_PRECISION),
                         ATTR_TIDE_PERCENTAGE: round(tide_percentage, DECIMAL_PRECISION),
+                        ATTR_CURRENT_TIDE_LEVEL: round(current_tide_level, DECIMAL_PRECISION),
                     },
                 }
             }
